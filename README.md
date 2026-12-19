@@ -3,6 +3,8 @@
 A beautiful, responsive single-page view of today's weather, wherever you are.
 
 > This project was created to experiment with and try out **Azure App Service Builder** (preview).
+>
+> Live preview URL: https://todays-weather-as-1d290889.app.westus2.builderapps.dev/
 
 ## Features
 
