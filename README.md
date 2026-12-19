@@ -6,6 +6,8 @@ A beautiful, responsive single-page view of today's weather, wherever you are.
 >
 > Live preview URL: https://todays-weather-as-1d290889.app.westus2.builderapps.dev/
 
+![Today's Weather dashboard preview](docs/preview.png)
+
 ## Features
 
 - Live forecasts and city search from the keyless Open-Meteo APIs, with optional air quality.
