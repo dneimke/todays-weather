@@ -1,0 +1,9 @@
+components:
+  - name: site
+    role: static
+    platform: dotnet
+    platformVersion: "10"
+    rootDirectory: src/TodaysWeather
+    build: dotnet publish TodaysWeather.csproj -c Release -o "$DESTINATION_DIR"
+    output: wwwroot
+    path: /
