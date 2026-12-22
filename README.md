@@ -79,11 +79,30 @@ When deployment finishes, the CLI prints the live runtime URL (`https://<app-nam
 
 > **Note:** On .NET 10 Blazor WebAssembly with `<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>`, [src/TodaysWeather/wwwroot/index.html](src/TodaysWeather/wwwroot/index.html) must include `<script type="importmap"></script>` in `<head>` so published builds emit the mapping for fingerprinted `_framework/dotnet.*.js` modules.
 
+### 4. Automated CI/CD (GitHub Actions)
+
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) builds, tests, and verifies publishing on pull requests and pushes to `main`, and deploys to Azure App Service Builder on pushes to `main` or manual `workflow_dispatch` runs using the ARM API (`Microsoft.Web/builderApps`, `2026-09-01-preview`).
+
+Configure the following in **GitHub Repository Settings → Secrets and variables → Actions** (or in the `production` environment):
+
+**Secrets** (for Azure OIDC login via `azure/login@v2`):
+- `AZURE_CLIENT_ID` — Microsoft Entra application or user-assigned managed identity client ID with federated credentials for this repository and RBAC access to the Builder app.
+- `AZURE_TENANT_ID` — Microsoft Entra tenant ID.
+- `AZURE_SUBSCRIPTION_ID` — Azure subscription ID.
+
+**Variables**:
+- `BUILDER_RESOURCE_GROUP` — Azure resource group containing the Builder app.
+- `BUILDER_APP_NAME` — Azure App Service Builder app name (for example, `todays-weather-as`).
+- `BUILDER_DEPLOY_MODE` *(optional)* — `zip` (default, uploads the CI-tested source archive) or `github` (triggers a build from the connected GitHub branch).
+
+> **Tip:** If you use `zip` mode in CI, consider disabling **Automatic deployments** in Builder Portal (**Settings → Deployment Settings**) so pushes to `main` do not trigger duplicate deployments.
+
 ## Project structure
 
 - `src/TodaysWeather/` — Blazor app, weather service, and static assets.
 - `tests/TodaysWeather.Tests/` — weather calculations and service tests.
 - `builder.yaml` — Azure App Service Builder manifest.
+- `.github/workflows/ci-cd.yml` & `.github/scripts/deploy-builder.sh` — CI build/test and Azure App Service Builder deployment.
 
 ## License
 
