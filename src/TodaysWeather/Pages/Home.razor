@@ -11,7 +11,7 @@
             <a class="brand" href="/" aria-label="Today's Weather home">Today’s Weather</a>
             <div class="top-actions">
                 <div class="search-wrap">
-                    <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="7" cy="7" r="4.5" />
                         <path d="M10.5 10.5L14 14" />
                     </svg>
@@ -34,7 +34,7 @@
                     }
                 </div>
                 <button class="action-button location-button" @onclick="UseLocation" aria-label="Use my location">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="8" cy="8" r="3" />
                         <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" />
                     </svg>
@@ -45,7 +45,7 @@
                     <button class="@(fahrenheit ? "active" : "")" aria-pressed="@fahrenheit" @onclick="() => SetUnits(true)">°F</button>
                 </div>
                 <button class="action-button refresh-button" @onclick="Refresh" aria-label="Refresh weather">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7" />
                         <path d="M13.5 2.5v3h-3" />
                     </svg>
