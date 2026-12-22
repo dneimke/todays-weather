@@ -109,9 +109,11 @@ if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
   exit 1
 fi
 
-ASYNC_OP_URL="$(grep -i '^azure-asyncoperation:' "$HEADERS_FILE" | head -n1 | awk '{print $2}' | tr -d '\r')"
-RETRY_AFTER="$(grep -i '^retry-after:' "$HEADERS_FILE" | head -n1 | awk '{print $2}' | tr -d '\r')"
-RETRY_AFTER="${RETRY_AFTER:-10}"
+ASYNC_OP_URL="$(grep -i '^azure-asyncoperation:' "$HEADERS_FILE" | head -n1 | awk '{print $2}' | tr -d '\r' || true)"
+RETRY_AFTER="$(grep -i '^retry-after:' "$HEADERS_FILE" | head -n1 | awk '{print $2}' | tr -d '\r' || true)"
+if [[ ! "$RETRY_AFTER" =~ ^[0-9]+$ ]]; then
+  RETRY_AFTER=10
+fi
 
 if [[ -n "$ASYNC_OP_URL" ]]; then
   echo "Polling deployment operation..."
@@ -144,8 +146,12 @@ if [[ -n "$ASYNC_OP_URL" ]]; then
         exit 1
         ;;
       *)
-        NEXT_RETRY="$(grep -i '^retry-after:' "$OP_HEADERS" | head -n1 | awk '{print $2}' | tr -d '\r')"
-        RETRY_AFTER="${NEXT_RETRY:-10}"
+        NEXT_RETRY="$(grep -i '^retry-after:' "$OP_HEADERS" | head -n1 | awk '{print $2}' | tr -d '\r' || true)"
+        if [[ "$NEXT_RETRY" =~ ^[0-9]+$ ]]; then
+          RETRY_AFTER="$NEXT_RETRY"
+        else
+          RETRY_AFTER=10
+        fi
         ;;
     esac
   done
