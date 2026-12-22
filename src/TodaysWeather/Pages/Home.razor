@@ -6,129 +6,251 @@
 <PageTitle>Today's Weather</PageTitle>
 
 <div class="app-shell theme-@Theme">
-    <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-    <div class="weather-effects" aria-hidden="true"></div>
     <div class="content">
         <header class="topbar">
-            <a class="brand" href="/" aria-label="Today's Weather home"><span class="brand-icon">✳</span><span>weather<span class="brand-dot">.</span><small>YOUR DAILY FORECAST</small></span></a>
+            <a class="brand" href="/" aria-label="Today's Weather home">Today’s Weather</a>
             <div class="top-actions">
                 <div class="search-wrap">
-                    <span class="search-icon" aria-hidden="true">⌕</span>
-                    <input type="search" placeholder="Search for a city..." aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-expanded="@(suggestions.Length > 0)" aria-controls="city-suggestions" aria-activedescendant="@(selectedSuggestion >= 0 ? $"city-option-{selectedSuggestion}" : null)" value="@search" @oninput="SearchChanged" @onkeydown="SearchKeyDown" />
+                    <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="7" cy="7" r="4.5" />
+                        <path d="M10.5 10.5L14 14" />
+                    </svg>
+                    <input type="search" placeholder="Search city..." aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-expanded="@(suggestions.Length > 0)" aria-controls="city-suggestions" aria-activedescendant="@(selectedSuggestion >= 0 ? $"city-option-{selectedSuggestion}" : null)" value="@search" @oninput="SearchChanged" @onkeydown="SearchKeyDown" />
                     @if (suggestions.Length > 0)
                     {
                         <ul id="city-suggestions" class="suggestions" role="listbox" aria-label="City suggestions">
                             @for (var i = 0; i < suggestions.Length; i++)
                             {
-                                var index = i; var city = suggestions[i];
-                                <li id="@($"city-option-{index}")" role="option" aria-selected="@(index == selectedSuggestion)"><button @onclick="() => SelectCity(city)"><strong>@city.Name</strong><span>@city.Region</span></button></li>
+                                var index = i;
+                                var city = suggestions[i];
+                                <li id="@($"city-option-{index}")" role="option" aria-selected="@(index == selectedSuggestion)">
+                                    <button @onclick="() => SelectCity(city)">
+                                        <strong>@city.Name</strong>
+                                        <span>@city.Region</span>
+                                    </button>
+                                </li>
                             }
                         </ul>
                     }
                 </div>
-                <button class="location-button" @onclick="UseLocation" aria-label="Use my location"><span>◎</span> <span class="location-label">My location</span></button>
-                <div class="unit-toggle" aria-label="Temperature units">
+                <button class="action-button location-button" @onclick="UseLocation" aria-label="Use my location">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="8" cy="8" r="3" />
+                        <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" />
+                    </svg>
+                    <span class="location-label">My location</span>
+                </button>
+                <div class="unit-toggle" role="group" aria-label="Temperature units">
                     <button class="@(!fahrenheit ? "active" : "")" aria-pressed="@(!fahrenheit)" @onclick="() => SetUnits(false)">°C</button>
                     <button class="@(fahrenheit ? "active" : "")" aria-pressed="@fahrenheit" @onclick="() => SetUnits(true)">°F</button>
                 </div>
-                <button class="refresh-button" @onclick="Refresh" aria-label="Refresh weather">↻</button>
+                <button class="action-button refresh-button" @onclick="Refresh" aria-label="Refresh weather">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7" />
+                        <path d="M13.5 2.5v3h-3" />
+                    </svg>
+                </button>
             </div>
         </header>
 
         <main>
-            <div class="intro-row">
-                <div><p class="eyebrow"><span class="live-dot"></span> YOUR PERSONAL WEATHER REPORT</p><h1>A little more <em>under the weather.</em></h1><p class="intro-copy">A beautiful day starts with knowing what’s ahead.</p></div>
-                <div class="updated">◷ &nbsp; Updated @(updated?.ToString("HH:mm") ?? "—")</div>
+            <div class="toolbar-row">
+                <div class="city-row" role="group" aria-label="Quick cities">
+                    @foreach (var city in WeatherService.Cities)
+                    {
+                        <button class="city-pill @(location.Name == city.Name ? "selected" : "")" @onclick="() => SelectCity(city)">@city.Name</button>
+                    }
+                </div>
+                <div class="updated">Updated @(updated?.ToString("HH:mm") ?? "—")</div>
             </div>
-            <div class="city-row" aria-label="Popular cities">
-                <span>EXPLORE</span>
-                @foreach (var city in WeatherService.Cities)
-                {
-                    <button class="city-pill @(location.Name == city.Name ? "selected" : "")" @onclick="() => SelectCity(city)">@city.Name</button>
-                }
-            </div>
+
             @if (!string.IsNullOrEmpty(message))
             {
                 <div class="notice" role="status">@message <button @onclick="() => message = null" aria-label="Dismiss message">×</button></div>
             }
             @if (result?.IsSample == true && !dismissSample)
             {
-                <div class="notice sample-notice" role="status">Showing sample weather data <span>—</span> <button class="retry" @onclick="Refresh">Retry live</button><button @onclick="() => dismissSample = true" aria-label="Dismiss sample data notice">×</button></div>
+                <div class="notice sample-notice" role="status">Showing sample weather data — <button class="retry" @onclick="Refresh">Retry live</button><button @onclick="() => dismissSample = true" aria-label="Dismiss sample data notice">×</button></div>
             }
+
             @if (loading || result is null)
             {
-                <div class="skeleton-grid" aria-label="Loading weather"><div></div><div></div><div></div></div>
+                <div class="skeleton-grid" aria-label="Loading weather">
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                </div>
             }
             else
             {
-                var f = result.Forecast; var current = f.Current; var daily = f.Daily;
+                var f = result.Forecast;
+                var current = f.Current;
+                var daily = f.Daily;
                 <div class="dashboard">
-                    <section class="glass hero" aria-label="Current weather">
-                        <div class="hero-top"><div><p class="card-kicker"><span>✦</span> CURRENT WEATHER</p><h2>@location.Name</h2><p class="region">◎ &nbsp;@location.Region</p></div><div class="hero-date">@LocalNow.ToString("dddd, MMMM d")<strong>@LocalNow.ToString("HH:mm") <span>LOCAL TIME</span></strong></div></div>
+                    <section class="panel hero" aria-label="Current weather">
+                        <div class="hero-top">
+                            <div>
+                                <h1 class="city-name">@location.Name</h1>
+                                <p class="region">@location.Region</p>
+                            </div>
+                            <div class="hero-date">
+                                <span>@LocalNow.ToString("ddd, MMM d")</span>
+                                <strong>@LocalNow.ToString("HH:mm")</strong>
+                            </div>
+                        </div>
+
                         <div class="hero-main">
-                            <div><div class="temperature">@Temp(current.Temperature_2m)<span>°</span></div><div class="condition">@WeatherMath.Condition(current.WeatherCode)</div><p class="hero-summary">@Summary(current.WeatherCode)</p></div>
+                            <div>
+                                <div class="temperature">@Temp(current.Temperature_2m)<span>°</span></div>
+                                <div class="condition">@WeatherMath.Condition(current.WeatherCode)</div>
+                            </div>
                             <WeatherIcon Code="current.WeatherCode" Day="@(current.IsDay == 1)" Class="hero-icon" />
                         </div>
-                        <div class="hero-bottom"><span>Feels like <strong>@Temp(current.ApparentTemperature)°</strong></span><span class="high-low">↑ @Temp(daily.Temperature_2mMax[0])° <i></i> ↓ @Temp(daily.Temperature_2mMin[0])°</span><span class="hero-bottom-label">TODAY’S HIGH / LOW</span></div>
+
+                        <div class="hero-bottom">
+                            <div class="hero-stat">
+                                <span class="stat-label">Feels like</span>
+                                <strong>@Temp(current.ApparentTemperature)°</strong>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="stat-label">High</span>
+                                <strong>@Temp(daily.Temperature_2mMax[0])°</strong>
+                            </div>
+                            <div class="hero-stat">
+                                <span class="stat-label">Low</span>
+                                <strong>@Temp(daily.Temperature_2mMin[0])°</strong>
+                            </div>
+                        </div>
                     </section>
 
-                    <section class="glass hourly" aria-label="Hourly forecast">
-                        <div class="section-head"><div><p class="card-kicker">THE DAY AHEAD</p><h3>Hourly forecast</h3></div><span class="head-note">TODAY <span>↗</span></span></div>
+                    <section class="panel hourly" aria-label="Hourly forecast">
+                        <div class="section-head">
+                            <h2>Hourly forecast</h2>
+                            <span class="head-meta">@f.Hourly.Time[FocusHour].ToString("h tt") · @WeatherMath.Condition(f.Hourly.WeatherCode[FocusHour]) · Feels like @Temp(f.Hourly.ApparentTemperature[FocusHour])°</span>
+                        </div>
                         <div class="hourly-scroll">
                             <div class="hourly-inner">
                                 <svg class="chart" viewBox="0 0 960 110" preserveAspectRatio="none" aria-hidden="true">
-                                    <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#ffe2a3" stop-opacity=".35"/><stop offset="100%" stop-color="#ffe2a3" stop-opacity="0"/></linearGradient></defs>
-                                    <path d="@ChartArea" fill="url(#chartFill)" /><path d="@ChartLine" fill="none" stroke="#ffe1a0" stroke-width="2.5" vector-effect="non-scaling-stroke" />
-                                    <circle cx="@ChartX(FocusHour)" cy="@ChartY(FocusHour)" r="5" fill="#fff0c8" stroke="#bc9961" stroke-width="2"/>
+                                    <defs>
+                                        <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
+                                            <stop offset="0%" stop-color="#ffe2a3" stop-opacity=".28" />
+                                            <stop offset="100%" stop-color="#ffe2a3" stop-opacity="0" />
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="@ChartArea" fill="url(#chartFill)" />
+                                    <path d="@ChartLine" fill="none" stroke="#ffe1a0" stroke-width="2" vector-effect="non-scaling-stroke" />
+                                    <circle cx="@ChartX(FocusHour)" cy="@ChartY(FocusHour)" r="4.5" fill="#fff4d6" stroke="#b58d4c" stroke-width="2" />
                                 </svg>
                                 <div class="hour-cards">
                                     @for (int i = 0; i < f.Hourly.Time.Length; i++)
                                     {
                                         var index = i;
                                         <button class="hour @(FocusHour == i ? "focused" : "")" @onclick="() => focusedHour = index" @onmouseover="() => focusedHour = index" @onfocus="() => focusedHour = index" aria-label="@f.Hourly.Time[i].ToString("h tt"), @Temp(f.Hourly.Temperature_2m[i]) degrees, @f.Hourly.PrecipitationProbability[i] percent chance of rain">
-                                            <span>@(i == CurrentHour ? "Now" : f.Hourly.Time[i].ToString("h tt"))</span><WeatherIcon Code="f.Hourly.WeatherCode[i]" Day="@(f.Hourly.IsDay[i] == 1)" Class="hour-icon" /><strong>@Temp(f.Hourly.Temperature_2m[i])°</strong><small>♧ @f.Hourly.PrecipitationProbability[i].ToString("0")%</small>
+                                            <span>@(i == CurrentHour ? "Now" : f.Hourly.Time[i].ToString("h tt"))</span>
+                                            <WeatherIcon Code="f.Hourly.WeatherCode[i]" Day="@(f.Hourly.IsDay[i] == 1)" Class="hour-icon" />
+                                            <strong>@Temp(f.Hourly.Temperature_2m[i])°</strong>
+                                            <small class="precip-prob">
+                                                <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5C6 1.5 2.5 5.6 2.5 7.8a3.5 3.5 0 0 0 7 0C9.5 5.6 6 1.5 6 1.5Z"/></svg>
+                                                @f.Hourly.PrecipitationProbability[i].ToString("0")%
+                                            </small>
                                         </button>
                                     }
                                 </div>
                             </div>
                         </div>
-                        <div class="hour-detail">⌁ &nbsp; @f.Hourly.Time[FocusHour].ToString("h tt") · @WeatherMath.Condition(f.Hourly.WeatherCode[FocusHour]) · Feels like @Temp(f.Hourly.ApparentTemperature[FocusHour])° <span>SCROLL TO EXPLORE →</span></div>
                     </section>
 
-                    <section class="glass detail sun-card" aria-label="Sun and daylight">
-                        <div class="detail-title"><div><p class="card-kicker">FOLLOW THE LIGHT</p><h3>Sun & daylight</h3></div><span class="detail-symbol">☼</span></div>
-                        <div class="sun-arc"><svg viewBox="0 0 240 120" role="img" aria-label="Daylight progress"><path d="M20 105 A100 100 0 0 1 220 105" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="4 5"/><path d="@SunPath" fill="none" stroke="#ffdb92" stroke-width="3" stroke-linecap="round"/><circle cx="@SunX" cy="@SunY" r="7" fill="#ffe2a3"/><path d="M10 105h220" stroke="rgba(255,255,255,.16)"/></svg><div class="daylight"><strong>@WeatherMath.DaylightDuration(daily.Sunrise[0], daily.Sunset[0])</strong><span>DAYLIGHT</span></div></div>
-                        <div class="sun-times"><div><span>↑ &nbsp; SUNRISE</span><strong>@daily.Sunrise[0].ToString("h:mm tt")</strong></div><div><span>↓ &nbsp; SUNSET</span><strong>@daily.Sunset[0].ToString("h:mm tt")</strong></div></div>
+                    <section class="panel detail sun-card" aria-label="Sun and daylight">
+                        <div class="detail-title">
+                            <h2>Sun &amp; daylight</h2>
+                        </div>
+                        <div class="sun-arc">
+                            <svg viewBox="0 0 240 120" role="img" aria-label="Daylight progress">
+                                <path d="M20 105 A100 100 0 0 1 220 105" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="4 5" />
+                                <path d="@SunPath" fill="none" stroke="#ffdb92" stroke-width="3" stroke-linecap="round" />
+                                <circle cx="@SunX" cy="@SunY" r="6" fill="#ffe2a3" />
+                                <path d="M10 105h220" stroke="rgba(255,255,255,.16)" />
+                            </svg>
+                            <div class="daylight">
+                                <strong>@WeatherMath.DaylightDuration(daily.Sunrise[0], daily.Sunset[0])</strong>
+                                <span>Daylight</span>
+                            </div>
+                        </div>
+                        <div class="sun-times">
+                            <div><span>Sunrise</span><strong>@daily.Sunrise[0].ToString("h:mm tt")</strong></div>
+                            <div><span>Sunset</span><strong>@daily.Sunset[0].ToString("h:mm tt")</strong></div>
+                        </div>
                         <p class="detail-foot">@SunMessage</p>
                     </section>
-                    <section class="glass detail wind-card" aria-label="Wind and gusts">
-                        <div class="detail-title"><div><p class="card-kicker">IN THE AIR</p><h3>Wind & gusts</h3></div><span class="detail-symbol">↗</span></div>
-                        <div class="wind-content"><div><div class="metric">@Speed(current.WindSpeed_10m) <small>@SpeedUnit</small></div><p>@WindDescription</p><div class="submetric">GUSTS <strong>@Speed(current.WindGusts_10m) @SpeedUnit</strong></div></div><div class="compass" aria-label="Wind direction @WeatherMath.WindDirection(current.WindDirection_10m)"><span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 4"/><g transform="rotate(@current.WindDirection_10m.ToString(System.Globalization.CultureInfo.InvariantCulture) 50 50)"><path d="M50 17 60 59 50 53 40 59Z" fill="#ffe0a2"/><path d="M50 83 40 59 50 53 60 59Z" fill="rgba(255,255,255,.35)"/></g></svg></div></div>
-                        <p class="detail-foot">Coming from the @WeatherMath.WindDirection(current.WindDirection_10m)</p>
+
+                    <section class="panel detail wind-card" aria-label="Wind and gusts">
+                        <div class="detail-title">
+                            <h2>Wind</h2>
+                        </div>
+                        <div class="wind-content">
+                            <div>
+                                <div class="metric">@Speed(current.WindSpeed_10m) <small>@SpeedUnit</small></div>
+                                <p class="metric-sub">@WindDescription</p>
+                                <div class="submetric"><span>Gusts</span><strong>@Speed(current.WindGusts_10m) @SpeedUnit</strong></div>
+                            </div>
+                            <div class="compass" aria-label="Wind direction @WeatherMath.WindDirection(current.WindDirection_10m)">
+                                <span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span>
+                                <svg viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 4" />
+                                    <g transform="rotate(@current.WindDirection_10m.ToString(System.Globalization.CultureInfo.InvariantCulture) 50 50)">
+                                        <path d="M50 17 59 58 50 52 41 58Z" fill="#ffe0a2" />
+                                        <path d="M50 83 41 58 50 52 59 58Z" fill="rgba(255,255,255,.32)" />
+                                    </g>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="detail-foot">Direction · @WeatherMath.WindDirection(current.WindDirection_10m)</p>
                     </section>
-                    <section class="glass detail uv-card" aria-label="UV index">
-                        <div class="detail-title"><div><p class="card-kicker">SOAK IT IN, SAFELY</p><h3>UV index</h3></div><span class="detail-symbol">◌</span></div>
-                        <div class="metric">@(Uv.ToString("0.#")) <small>@UvLabel</small></div><p>@UvGuidance</p>
-                        <div class="uv-scale"><span style="left: @(Math.Clamp(Uv / 11 * 100, 1, 99).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span></div><div class="scale-labels"><span>LOW</span><span>MODERATE</span><span>HIGH</span><span>EXTREME</span></div>
-                        <p class="detail-foot">Today’s maximum · @daily.UvIndexMax[0].ToString("0.#")</p>
+
+                    <section class="panel detail uv-card" aria-label="UV index">
+                        <div class="detail-title">
+                            <h2>UV index</h2>
+                        </div>
+                        <div class="metric">@(Uv.ToString("0.#")) <small>@UvLabel</small></div>
+                        <p class="metric-sub">@UvGuidance</p>
+                        <div class="uv-scale">
+                            <span style="left: @(Math.Clamp(Uv / 11 * 100, 1, 99).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                        </div>
+                        <div class="scale-labels"><span>Low</span><span>Moderate</span><span>High</span><span>Extreme</span></div>
+                        <p class="detail-foot">Daily peak · @daily.UvIndexMax[0].ToString("0.#")</p>
                     </section>
-                    <section class="glass detail precipitation-card" aria-label="Precipitation and humidity">
-                        <div class="detail-title"><div><p class="card-kicker">A LITTLE MOISTURE</p><h3>Rain & humidity</h3></div><span class="detail-symbol">♧</span></div>
-                        <div class="metric">@daily.PrecipitationProbabilityMax[0].ToString("0")<small>% chance</small></div><p>of rain today</p>
-                        <div class="mini-stats"><div><span>PRECIPITATION</span><strong>@daily.PrecipitationSum[0].ToString("0.#") mm</strong></div><div><span>HUMIDITY</span><strong>@current.RelativeHumidity_2m.ToString("0")%</strong></div></div>
-                        <p class="detail-foot">@(current.RelativeHumidity_2m >= 70 ? "A little humid out there" : "Comfortable air today")</p>
+
+                    <section class="panel detail precipitation-card" aria-label="Precipitation and humidity">
+                        <div class="detail-title">
+                            <h2>Precipitation</h2>
+                        </div>
+                        <div class="metric">@daily.PrecipitationProbabilityMax[0].ToString("0")<small>% chance</small></div>
+                        <p class="metric-sub">Daily rain probability</p>
+                        <div class="mini-stats">
+                            <div><span>Expected total</span><strong>@daily.PrecipitationSum[0].ToString("0.#") mm</strong></div>
+                            <div><span>Humidity</span><strong>@current.RelativeHumidity_2m.ToString("0")%</strong></div>
+                        </div>
+                        <p class="detail-foot">@HumidityLabel</p>
                     </section>
-                    <section class="glass detail air-card" aria-label="Atmospheric conditions">
-                        <div class="detail-title"><div><p class="card-kicker">THE BIGGER PICTURE</p><h3>Atmosphere</h3></div><span class="detail-symbol">◎</span></div>
-                        <div class="atmosphere-row"><span>◉ &nbsp; Air pressure</span><strong>@current.PressureMsl.ToString("0") <small>hPa</small></strong></div>
-                        <div class="atmosphere-row"><span>☁ &nbsp; Cloud cover</span><strong>@current.CloudCover.ToString("0")<small>%</small></strong></div>
-                        <div class="atmosphere-row"><span>✧ &nbsp; Air quality</span><strong>@(result.Air?.UsAqi is double aqi ? $"AQI {aqi:0}" : "Unavailable")</strong></div>
+
+                    <section class="panel detail air-card" aria-label="Atmospheric conditions">
+                        <div class="detail-title">
+                            <h2>Atmosphere</h2>
+                        </div>
+                        <div class="atmosphere-list">
+                            <div class="atmosphere-row"><span>Pressure</span><strong>@current.PressureMsl.ToString("0") <small>hPa</small></strong></div>
+                            <div class="atmosphere-row"><span>Cloud cover</span><strong>@current.CloudCover.ToString("0")<small>%</small></strong></div>
+                            <div class="atmosphere-row"><span>Air quality</span><strong>@(result.Air?.UsAqi is double aqi ? $"AQI {aqi:0}" : "Unavailable")</strong></div>
+                        </div>
                         <p class="detail-foot">@(result.Air?.Pm2_5 is double pm ? $"PM2.5 · {pm:0.#} μg/m³" : "Air quality data when available")</p>
                     </section>
                 </div>
             }
         </main>
-        <footer><span><span class="brand-icon">✳</span> &nbsp; Made for whatever the day brings.</span><span>WEATHER DATA BY <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">OPEN-METEO</a> &nbsp; · &nbsp; YOUR DAY, AT A GLANCE</span></footer>
+
+        <footer>
+            <span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></span>
+        </footer>
     </div>
 </div>
 
@@ -144,6 +266,7 @@
     private CancellationTokenSource? searchCancellation;
     private System.Threading.Timer? clock;
     private long loadVersion;
+
     private DateTime LocalNow => DateTime.UtcNow.AddSeconds(result?.Forecast.UtcOffsetSeconds ?? 0);
     private string Theme => result is null ? "clear" : WeatherMath.Theme(result.Forecast.Current.WeatherCode, result.Forecast.Current.IsDay == 1);
     private int CurrentHour => result is null ? 0 : Math.Clamp(Array.FindIndex(result.Forecast.Hourly.Time, t => t.Hour == LocalNow.Hour), 0, result.Forecast.Hourly.Time.Length - 1);
@@ -151,61 +274,143 @@
     private string SpeedUnit => fahrenheit ? "mph" : "km/h";
     private double Uv => result!.Forecast.Hourly.UvIndex[CurrentHour];
     private string UvLabel => Uv < 3 ? "Low" : Uv < 6 ? "Moderate" : Uv < 8 ? "High" : Uv < 11 ? "Very high" : "Extreme";
-    private string UvGuidance => Uv < 3 ? "Enjoy the outdoors." : Uv < 6 ? "A little sunscreen goes a long way." : "Seek shade and wear sunscreen.";
-    private string WindDescription => result!.Forecast.Current.WindSpeed_10m < 6 ? "A gentle whisper" : result.Forecast.Current.WindSpeed_10m < 25 ? "A pleasant breeze" : "A breezy day";
+    private string UvGuidance => Uv < 3 ? "No protection needed" : Uv < 6 ? "Sunscreen advised" : Uv < 8 ? "Seek shade midday" : "Extra protection required";
+    private string WindDescription => result!.Forecast.Current.WindSpeed_10m is var w && w < 5 ? "Calm" : w < 20 ? "Light breeze" : w < 38 ? "Moderate breeze" : w < 55 ? "Fresh breeze" : "Strong wind";
+    private string HumidityLabel => result!.Forecast.Current.RelativeHumidity_2m is var h && h < 30 ? "Dry air" : h < 70 ? "Comfortable humidity" : "High humidity";
     private double SunProgress => WeatherMath.DaylightProgress(LocalNow, result!.Forecast.Daily.Sunrise[0], result.Forecast.Daily.Sunset[0]);
     private string SunX => (120 - 100 * Math.Cos(Math.PI * SunProgress)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     private string SunY => (105 - 100 * Math.Sin(Math.PI * SunProgress)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     private string SunPath => $"M20 105 A100 100 0 0 1 {SunX} {SunY}";
-    private string SunMessage {
-        get {
-            var sunrise = result!.Forecast.Daily.Sunrise[0]; var sunset = result.Forecast.Daily.Sunset[0];
-            if (LocalNow >= sunset) { var until = sunrise.AddDays(1) - LocalNow; return $"About {(int)until.TotalHours}h {until.Minutes:D2}m until sunrise"; }
-            var target = LocalNow < sunrise ? sunrise : sunset; var remaining = target - LocalNow;
+    private string SunMessage
+    {
+        get
+        {
+            var sunrise = result!.Forecast.Daily.Sunrise[0];
+            var sunset = result.Forecast.Daily.Sunset[0];
+            if (LocalNow >= sunset)
+            {
+                var until = sunrise.AddDays(1) - LocalNow;
+                return $"{(int)until.TotalHours}h {until.Minutes:D2}m until sunrise";
+            }
+            var target = LocalNow < sunrise ? sunrise : sunset;
+            var remaining = target - LocalNow;
             return $"{(int)remaining.TotalHours}h {remaining.Minutes:D2}m until {(LocalNow < sunrise ? "sunrise" : "sunset")}";
         }
     }
+
     private string Temp(double value) => WeatherMath.Temperature(value, fahrenheit).ToString("0");
     private string Speed(double value) => WeatherMath.Speed(value, fahrenheit).ToString("0");
-    private static string Summary(int code) => WeatherMath.Theme(code, true) switch { "rain" => "Keep an umbrella close and take the day as it comes.", "storm" => "A dramatic sky today. Stay safe out there.", "snow" => "A little winter magic is in the air.", "fog" => "A softer view today. Take your time out there.", "overcast" => "A calm, cloudy kind of day.", _ => "Whatever your plans, make a little room for the sky." };
     private string ChartX(int i) => (20 + i * 920.0 / Math.Max(1, result!.Forecast.Hourly.Time.Length - 1)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-    private string ChartY(int i) { var values = result!.Forecast.Hourly.Temperature_2m; var range = Math.Max(1, values.Max() - values.Min()); return (85 - (values[i] - values.Min()) / range * 60).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
-    private string ChartLine { get { var n = result!.Forecast.Hourly.Time.Length; var path = $"M {ChartX(0)} {ChartY(0)}"; for (var i = 1; i < n; i++) { var mid = (double.Parse(ChartX(i - 1), System.Globalization.CultureInfo.InvariantCulture) + double.Parse(ChartX(i), System.Globalization.CultureInfo.InvariantCulture)) / 2; var x = mid.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); path += $" C {x} {ChartY(i - 1)}, {x} {ChartY(i)}, {ChartX(i)} {ChartY(i)}"; } return path; } }
+    private string ChartY(int i)
+    {
+        var values = result!.Forecast.Hourly.Temperature_2m;
+        var range = Math.Max(1, values.Max() - values.Min());
+        return (85 - (values[i] - values.Min()) / range * 60).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    }
+    private string ChartLine
+    {
+        get
+        {
+            var n = result!.Forecast.Hourly.Time.Length;
+            var path = $"M {ChartX(0)} {ChartY(0)}";
+            for (var i = 1; i < n; i++)
+            {
+                var mid = (double.Parse(ChartX(i - 1), System.Globalization.CultureInfo.InvariantCulture) + double.Parse(ChartX(i), System.Globalization.CultureInfo.InvariantCulture)) / 2;
+                var x = mid.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                path += $" C {x} {ChartY(i - 1)}, {x} {ChartY(i)}, {ChartX(i)} {ChartY(i)}";
+            }
+            return path;
+        }
+    }
     private string ChartArea => $"{ChartLine} L {ChartX(result!.Forecast.Hourly.Time.Length - 1)} 110 L {ChartX(0)} 110 Z";
 
     protected override async Task OnInitializedAsync()
     {
-        try { var saved = await JS.InvokeAsync<City?>("weatherStorage.getCity"); if (saved is not null && !string.IsNullOrWhiteSpace(saved.Name) && saved.Latitude is >= -90 and <= 90 && saved.Longitude is >= -180 and <= 180) location = saved; fahrenheit = await JS.InvokeAsync<bool>("weatherStorage.getFahrenheit"); } catch (JSException) { }
-        clock = new System.Threading.Timer(_ => _ = InvokeAsync(async () => { if (!loading && result is not null && result.Forecast.Hourly.Time[0].Date != LocalNow.Date) await Refresh(); else StateHasChanged(); }), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        try
+        {
+            var saved = await JS.InvokeAsync<City?>("weatherStorage.getCity");
+            if (saved is not null && !string.IsNullOrWhiteSpace(saved.Name) && saved.Latitude is >= -90 and <= 90 && saved.Longitude is >= -180 and <= 180)
+                location = saved;
+            fahrenheit = await JS.InvokeAsync<bool>("weatherStorage.getFahrenheit");
+        }
+        catch (JSException) { }
+        clock = new System.Threading.Timer(_ => _ = InvokeAsync(async () =>
+        {
+            if (!loading && result is not null && result.Forecast.Hourly.Time[0].Date != LocalNow.Date)
+                await Refresh();
+            else
+                StateHasChanged();
+        }), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         await Refresh();
     }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (scrollToCurrent && !loading) { scrollToCurrent = false; try { await JS.InvokeVoidAsync("weatherStorage.showCurrentHour"); } catch (JSException) { } }
+        if (scrollToCurrent && !loading)
+        {
+            scrollToCurrent = false;
+            try { await JS.InvokeVoidAsync("weatherStorage.showCurrentHour"); }
+            catch (JSException) { }
+        }
     }
+
     private async Task Refresh()
     {
-        var version = ++loadVersion; loading = true; dismissSample = false; focusedHour = -1; StateHasChanged();
+        var version = ++loadVersion;
+        loading = true;
+        dismissSample = false;
+        focusedHour = -1;
+        StateHasChanged();
         var weather = await Weather.GetAsync(location);
         if (version != loadVersion) return;
-        result = weather; updated = LocalNow; loading = false; scrollToCurrent = true;
+        result = weather;
+        updated = LocalNow;
+        loading = false;
+        scrollToCurrent = true;
     }
+
     private async Task SelectCity(City city)
     {
-        location = city; search = ""; suggestions = []; message = null; searchCancellation?.Cancel();
-        try { await JS.InvokeVoidAsync("weatherStorage.setCity", city); } catch (JSException) { }
+        location = city;
+        search = "";
+        suggestions = [];
+        message = null;
+        searchCancellation?.Cancel();
+        try { await JS.InvokeVoidAsync("weatherStorage.setCity", city); }
+        catch (JSException) { }
         await Refresh();
     }
-    private async Task SetUnits(bool value) { fahrenheit = value; try { await JS.InvokeVoidAsync("weatherStorage.setFahrenheit", value); } catch (JSException) { } }
+
+    private async Task SetUnits(bool value)
+    {
+        fahrenheit = value;
+        try { await JS.InvokeVoidAsync("weatherStorage.setFahrenheit", value); }
+        catch (JSException) { }
+    }
+
     private async Task SearchChanged(ChangeEventArgs args)
     {
-        search = args.Value?.ToString() ?? ""; searchCancellation?.Cancel(); searchCancellation?.Dispose(); searchCancellation = new();
-        var token = searchCancellation.Token; suggestions = []; selectedSuggestion = -1;
+        search = args.Value?.ToString() ?? "";
+        searchCancellation?.Cancel();
+        searchCancellation?.Dispose();
+        searchCancellation = new();
+        var token = searchCancellation.Token;
+        suggestions = [];
+        selectedSuggestion = -1;
         if (search.Trim().Length < 2) return;
-        try { await Task.Delay(300, token); var found = await Weather.SearchAsync(search, token); if (!token.IsCancellationRequested) suggestions = found; }
+        try
+        {
+            await Task.Delay(300, token);
+            var found = await Weather.SearchAsync(search, token);
+            if (!token.IsCancellationRequested) suggestions = found;
+        }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException) { message = "City search is unavailable right now."; }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            message = "City search is unavailable right now.";
+        }
     }
+
     private async Task SearchKeyDown(KeyboardEventArgs args)
     {
         if (args.Key == "Escape") { suggestions = []; return; }
@@ -214,11 +419,30 @@
         else if (args.Key == "ArrowUp") selectedSuggestion = (selectedSuggestion - 1 + suggestions.Length) % suggestions.Length;
         else if (args.Key == "Enter" && selectedSuggestion >= 0) await SelectCity(suggestions[selectedSuggestion]);
     }
+
     private async Task UseLocation()
     {
-        try { var position = await JS.InvokeAsync<Coordinates>("weatherStorage.getLocation"); await SelectCity(new City("Your location", "Current location", null, position.Latitude, position.Longitude)); }
-        catch (JSException) { message = "Location unavailable. Please allow location access or search for a city."; }
+        try
+        {
+            var position = await JS.InvokeAsync<Coordinates>("weatherStorage.getLocation");
+            await SelectCity(new City("Your location", "Current location", null, position.Latitude, position.Longitude));
+        }
+        catch (JSException)
+        {
+            message = "Location unavailable. Please allow location access or search for a city.";
+        }
     }
-    public void Dispose() { clock?.Dispose(); searchCancellation?.Cancel(); searchCancellation?.Dispose(); }
-    private sealed class Coordinates { public double Latitude { get; set; } public double Longitude { get; set; } }
+
+    public void Dispose()
+    {
+        clock?.Dispose();
+        searchCancellation?.Cancel();
+        searchCancellation?.Dispose();
+    }
+
+    private sealed class Coordinates
+    {
+        public double Latitude { get; set; }
+        public double Longitude { get; set; }
+    }
 }
