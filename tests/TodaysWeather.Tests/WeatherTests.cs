@@ -87,6 +87,24 @@ public class WeatherTests
         Assert.Equal("England, United Kingdom", cities[0].Region);
     }
 
+    [Theory]
+    [InlineData("clear-day", false, 0)]
+    [InlineData("storm-warning", false, 95)]
+    [InlineData("offline-stale", true, 2)]
+    [InlineData("api-error", true, 2)]
+    [InlineData("empty-location", true, 2)]
+    public void CreatesValidMockScenarios(string scenario, bool expectedSample, int expectedCode)
+    {
+        var result = WeatherService.CreateMock(scenario);
+        Assert.NotNull(result);
+        Assert.Equal(expectedSample, result.IsSample);
+        Assert.Equal(expectedCode, result.Forecast.Current.WeatherCode);
+        Assert.True(WeatherService.IsValid(result.Forecast));
+    }
+
+    [Fact]
+    public void UnknownMockScenarioReturnsNull() => Assert.Null(WeatherService.CreateMock("unknown"));
+
     private sealed class StubHandler(Func<HttpRequestMessage, string> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
