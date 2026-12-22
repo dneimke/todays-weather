@@ -31,8 +31,14 @@ if [[ ! -f "builder.yaml" ]]; then
   exit 1
 fi
 
+TELEMETRY_CONFIG_FILE="src/TodaysWeather/wwwroot/telemetry-config.js"
+TELEMETRY_BACKUP_FILE=""
+
 WORK_DIR="$(mktemp -d)"
 cleanup() {
+  if [[ -n "$TELEMETRY_BACKUP_FILE" && -f "$TELEMETRY_BACKUP_FILE" ]]; then
+    cp "$TELEMETRY_BACKUP_FILE" "$TELEMETRY_CONFIG_FILE"
+  fi
   rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
@@ -45,10 +51,19 @@ ARM_TOKEN="$(get_arm_token)"
 IDEMPOTENCY_KEY="$(cat /proc/sys/kernel/random/uuid)"
 
 if [[ "$DEPLOY_MODE" == "zip" ]]; then
+  if [[ -n "${APPINSIGHTS_CONNECTION_STRING:-}" && -f "$TELEMETRY_CONFIG_FILE" ]]; then
+    TELEMETRY_BACKUP_FILE="${WORK_DIR}/telemetry-config.js.bak"
+    cp "$TELEMETRY_CONFIG_FILE" "$TELEMETRY_BACKUP_FILE"
+    jq -Rn --arg cs "$APPINSIGHTS_CONNECTION_STRING" \
+      '"window.__APP_INSIGHTS_CONNECTION_STRING__ = " + ($cs | @json) + ";"' \
+      > "$TELEMETRY_CONFIG_FILE"
+    echo "Injected Application Insights connection string into ${TELEMETRY_CONFIG_FILE}."
+  fi
+
   ZIP_PATH="${WORK_DIR}/source.zip"
   echo "Packaging source archive..."
   zip -r -q "$ZIP_PATH" . \
-    -x '.git/*' '.github/*' 'docs/*' '*/bin/*' '*/obj/*' 'TestResults/*' '*.trx' '*.user' '*.suo'
+    -x '.git/*' '.github/*' 'docs/*' 'infra/*' '*/bin/*' '*/obj/*' 'TestResults/*' '*.trx' '*.user' '*.suo'
 
   ZIP_SIZE="$(wc -c < "$ZIP_PATH" | tr -d ' ')"
   echo "Packaged ${ZIP_PATH} (${ZIP_SIZE} bytes)."

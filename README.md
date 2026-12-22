@@ -97,12 +97,17 @@ Configure the following in **GitHub Repository Settings → Secrets and variable
 
 > **Tip:** If you use `zip` mode in CI, consider disabling **Automatic deployments** in Builder Portal (**Settings → Deployment Settings**) so pushes to `main` do not trigger duplicate deployments.
 
+#### Application Insights telemetry
+
+The `deploy` job also deploys [`infra/monitoring.bicep`](infra/monitoring.bicep) to provision a Log Analytics workspace (`<app-name>-logs`) and an Application Insights resource (`<app-name>-ai`) in `BUILDER_RESOURCE_GROUP`. In `zip` deploy mode, it injects the resulting connection string into `telemetry-config.js` so the Blazor WebAssembly app sends browser page views, dependency calls, and unhandled errors to Application Insights. Ensure the `AZURE_CLIENT_ID` identity has `Contributor` (or `Monitoring Contributor` + `Log Analytics Contributor`) on `BUILDER_RESOURCE_GROUP`.
+
 ## Project structure
 
 - `src/TodaysWeather/` — Blazor app, weather service, and static assets.
 - `tests/TodaysWeather.Tests/` — weather calculations and service tests.
+- `infra/monitoring.bicep` — Log Analytics workspace and Application Insights Bicep template.
 - `builder.yaml` — Azure App Service Builder manifest.
-- `.github/workflows/ci-cd.yml` & `.github/scripts/deploy-builder.sh` — CI build/test and Azure App Service Builder deployment.
+- `.github/workflows/ci-cd.yml` & `.github/scripts/deploy-builder.sh` — CI build/test, monitoring provisioning, and Azure App Service Builder deployment.
 
 ## License
 

@@ -61,10 +61,26 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Deploy Application Insights
+        id: monitoring
+        env:
+          BUILDER_RESOURCE_GROUP: ${{ vars.BUILDER_RESOURCE_GROUP }}
+          BUILDER_APP_NAME: ${{ vars.BUILDER_APP_NAME }}
+        run: |
+          CONNECTION_STRING="$(az deployment group create \
+            --resource-group "$BUILDER_RESOURCE_GROUP" \
+            --template-file infra/monitoring.bicep \
+            --parameters appName="$BUILDER_APP_NAME" \
+            --query properties.outputs.connectionString.value \
+            --output tsv)"
+          echo "::add-mask::$CONNECTION_STRING"
+          echo "connection_string=$CONNECTION_STRING" >> "$GITHUB_OUTPUT"
+
       - name: Deploy to Azure App Service Builder
         env:
           AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           BUILDER_RESOURCE_GROUP: ${{ vars.BUILDER_RESOURCE_GROUP }}
           BUILDER_APP_NAME: ${{ vars.BUILDER_APP_NAME }}
           DEPLOY_MODE: ${{ inputs.deploy_mode || vars.BUILDER_DEPLOY_MODE || 'zip' }}
+          APPINSIGHTS_CONNECTION_STRING: ${{ steps.monitoring.outputs.connection_string }}
         run: bash .github/scripts/deploy-builder.sh
