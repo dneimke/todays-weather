@@ -181,4 +181,29 @@ public sealed class WeatherService(HttpClient http)
             Daily = new() { Sunrise = [day.AddHours(6).AddMinutes(18)], Sunset = [day.AddHours(19).AddMinutes(42)], Temperature_2mMax = [25], Temperature_2mMin = [16], UvIndexMax = [6], PrecipitationSum = [0.4], PrecipitationProbabilityMax = [20] }
         };
     }
+
+    public static WeatherResult? CreateMock(string? scenario)
+    {
+        if (string.IsNullOrWhiteSpace(scenario)) return null;
+        var day = DateTime.UtcNow.Date;
+        return scenario.Trim().ToLowerInvariant() switch
+        {
+            "clear-day" => new WeatherResult(new Forecast
+            {
+                UtcOffsetSeconds = 0,
+                Current = new() { Temperature_2m = 23, ApparentTemperature = 22, IsDay = 1, WeatherCode = 0, RelativeHumidity_2m = 48, CloudCover = 8, PressureMsl = 1021, WindSpeed_10m = 11, WindDirection_10m = 135, WindGusts_10m = 18 },
+                Hourly = new() { Time = Enumerable.Range(0, 24).Select(h => day.AddHours(h)).ToArray(), Temperature_2m = Enumerable.Range(0, 24).Select(h => 17 + 7 * Math.Sin((h - 8) * Math.PI / 12)).ToArray(), ApparentTemperature = Enumerable.Range(0, 24).Select(h => 16 + 7 * Math.Sin((h - 8) * Math.PI / 12)).ToArray(), PrecipitationProbability = Enumerable.Repeat(5d, 24).ToArray(), WeatherCode = Enumerable.Repeat(0, 24).ToArray(), IsDay = Enumerable.Range(0, 24).Select(h => h is >= 6 and < 20 ? 1 : 0).ToArray(), UvIndex = Enumerable.Range(0, 24).Select(h => Math.Max(0, 7 * Math.Sin((h - 6) * Math.PI / 14))).ToArray() },
+                Daily = new() { Sunrise = [day.AddHours(6).AddMinutes(10)], Sunset = [day.AddHours(19).AddMinutes(50)], Temperature_2mMax = [24], Temperature_2mMin = [14], UvIndexMax = [7], PrecipitationSum = [0.0], PrecipitationProbabilityMax = [5] }
+            }, false, new AirCurrent { UsAqi = 28, Pm2_5 = 6.2 }),
+            "storm-warning" => new WeatherResult(new Forecast
+            {
+                UtcOffsetSeconds = 0,
+                Current = new() { Temperature_2m = 16, ApparentTemperature = 13, IsDay = 1, WeatherCode = 95, RelativeHumidity_2m = 89, CloudCover = 96, PressureMsl = 994, WindSpeed_10m = 48, WindDirection_10m = 270, WindGusts_10m = 74, Precipitation = 4.2 },
+                Hourly = new() { Time = Enumerable.Range(0, 24).Select(h => day.AddHours(h)).ToArray(), Temperature_2m = Enumerable.Range(0, 24).Select(h => 14 + 3 * Math.Sin((h - 8) * Math.PI / 12)).ToArray(), ApparentTemperature = Enumerable.Repeat(13d, 24).ToArray(), PrecipitationProbability = Enumerable.Repeat(90d, 24).ToArray(), WeatherCode = Enumerable.Repeat(95, 24).ToArray(), IsDay = Enumerable.Range(0, 24).Select(h => h is >= 6 and < 19 ? 1 : 0).ToArray(), UvIndex = Enumerable.Repeat(1d, 24).ToArray() },
+                Daily = new() { Sunrise = [day.AddHours(6).AddMinutes(30)], Sunset = [day.AddHours(19).AddMinutes(15)], Temperature_2mMax = [18], Temperature_2mMin = [12], UvIndexMax = [2], PrecipitationSum = [24.5], PrecipitationProbabilityMax = [90] }
+            }, false, new AirCurrent { UsAqi = 19, Pm2_5 = 4.1 }),
+            "offline-stale" or "api-error" or "empty-location" => new WeatherResult(Sample(), true, null),
+            _ => null
+        };
+    }
 }

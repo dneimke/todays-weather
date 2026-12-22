@@ -424,3 +424,16 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Visual verification & Playwright artifacts
+.visual-proof/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
