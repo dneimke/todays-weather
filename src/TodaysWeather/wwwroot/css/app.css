@@ -875,6 +875,12 @@ footer a {
         width: 100%;
     }
 
+    .location-button {
+        width: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+
     .location-label {
         display: none;
     }
@@ -884,6 +890,22 @@ footer a {
         align-items: flex-start;
         gap: 10px;
         padding: 16px 0 14px;
+    }
+
+    .city-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .city-row::-webkit-scrollbar {
+        display: none;
+    }
+
+    .city-pill {
+        flex-shrink: 0;
     }
 
     .dashboard {
@@ -911,6 +933,21 @@ footer a {
 
     .hourly {
         padding: 20px 16px;
+    }
+
+    .hourly .section-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .hourly-scroll {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .hourly-scroll::-webkit-scrollbar {
+        display: none;
     }
 
     .detail {
