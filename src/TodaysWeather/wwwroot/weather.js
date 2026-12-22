@@ -9,7 +9,10 @@ window.weatherStorage = {
     showCurrentHour: () => {
         const container = document.querySelector(".hourly-scroll");
         const hour = container?.querySelector(".hour.focused");
-        if (container && hour) container.scrollLeft = Math.max(0, hour.offsetLeft - container.offsetLeft - container.clientWidth / 3);
+        if (!container || !hour) return;
+        const step = hour.offsetWidth || 40;
+        const leadColumns = Math.max(1, Math.floor((container.clientWidth / 3) / step));
+        container.scrollLeft = Math.max(0, hour.offsetLeft - container.offsetLeft - leadColumns * step);
     },
     getLocation: () => new Promise((resolve, reject) => {
         if (!navigator.geolocation) { reject(new Error("Geolocation unavailable")); return; }
