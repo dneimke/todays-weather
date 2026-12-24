@@ -105,6 +105,17 @@ public class WeatherTests
     [Fact]
     public void UnknownMockScenarioReturnsNull() => Assert.Null(WeatherService.CreateMock("unknown"));
 
+    [Fact]
+    public void ChecksAutoRefreshInterval()
+    {
+        var now = new DateTime(2026, 12, 24, 1, 30, 0, DateTimeKind.Utc);
+        Assert.True(WeatherMath.IsRefreshDue(DateTime.MinValue, now));
+        Assert.False(WeatherMath.IsRefreshDue(now - TimeSpan.FromMinutes(14), now));
+        Assert.True(WeatherMath.IsRefreshDue(now - WeatherMath.AutoRefreshInterval, now));
+        Assert.True(WeatherMath.IsRefreshDue(now - TimeSpan.FromMinutes(30), now));
+        Assert.False(WeatherMath.IsRefreshDue(now.AddMinutes(1), now));
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, string> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

@@ -64,7 +64,7 @@
                         <button class="city-pill @(location.Name == city.Name ? "selected" : "")" @onclick="() => SelectCity(city)">@city.Name</button>
                     }
                 </div>
-                <div class="updated">Updated @(updated?.ToString("HH:mm") ?? "—")</div>
+                <div class="updated" title="Auto-refreshes every 15 minutes">Updated @(updated?.ToString("HH:mm") ?? "—")</div>
             </div>
 
             @if (!string.IsNullOrEmpty(message))
@@ -260,12 +260,13 @@
 @code {
     private City location = WeatherService.Cities[0];
     private WeatherResult? result;
-    private bool fahrenheit, loading = true, dismissSample, scrollToCurrent;
+    private bool fahrenheit, loading = true, refreshing, dismissSample, scrollToCurrent;
     private string search = "";
     private string? message;
     private City[] suggestions = [];
     private int selectedSuggestion = -1, focusedHour = -1;
     private DateTime? updated;
+    private DateTime lastRefreshUtc = DateTime.MinValue;
     private CancellationTokenSource? searchCancellation;
     private System.Threading.Timer? clock;
     private long loadVersion;
@@ -339,10 +340,14 @@
         catch (JSException) { }
         clock = new System.Threading.Timer(_ => _ = InvokeAsync(async () =>
         {
-            if (!loading && result is not null && result.Forecast.Hourly.Time[0].Date != LocalNow.Date)
-                await Refresh();
-            else
-                StateHasChanged();
+            if (!loading && !refreshing && result is not null)
+            {
+                var dateChanged = result.Forecast.Hourly.Time[0].Date != LocalNow.Date;
+                var refreshDue = WeatherMath.IsRefreshDue(lastRefreshUtc, DateTime.UtcNow);
+                if (dateChanged || refreshDue)
+                    await RefreshAsync(background: !dateChanged);
+            }
+            StateHasChanged();
         }), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
         await Refresh();
     }
@@ -371,35 +376,55 @@
         return null;
     }
 
-    private async Task Refresh()
+    private Task Refresh() => RefreshAsync(background: false);
+
+    private async Task RefreshAsync(bool background)
     {
         var version = ++loadVersion;
-        loading = true;
-        dismissSample = false;
-        focusedHour = -1;
-        StateHasChanged();
-        if (GetDevMockScenario() is { } mockKey && WeatherService.CreateMock(mockKey) is { } mockResult)
+        refreshing = true;
+        if (!background)
         {
-            if (version != loadVersion) return;
-            result = mockResult;
-            message = mockKey switch
-            {
-                "offline-stale" => "Offline: showing cached sample weather data.",
-                "api-error" => "Weather service is temporarily unavailable. Please try again.",
-                "empty-location" => "Location unavailable. Please allow location access or search for a city.",
-                _ => null
-            };
-            updated = LocalNow;
-            loading = false;
-            scrollToCurrent = true;
-            return;
+            loading = true;
+            dismissSample = false;
+            focusedHour = -1;
+            StateHasChanged();
         }
-        var weather = await Weather.GetAsync(location);
-        if (version != loadVersion) return;
-        result = weather;
-        updated = LocalNow;
-        loading = false;
-        scrollToCurrent = true;
+        try
+        {
+            if (GetDevMockScenario() is { } mockKey && WeatherService.CreateMock(mockKey) is { } mockResult)
+            {
+                if (version != loadVersion) return;
+                result = mockResult;
+                message = mockKey switch
+                {
+                    "offline-stale" => "Offline: showing cached sample weather data.",
+                    "api-error" => "Weather service is temporarily unavailable. Please try again.",
+                    "empty-location" => "Location unavailable. Please allow location access or search for a city.",
+                    _ => null
+                };
+                updated = LocalNow;
+                lastRefreshUtc = DateTime.UtcNow;
+                if (!background) scrollToCurrent = true;
+                return;
+            }
+            var wasSample = result?.IsSample == true;
+            var weather = await Weather.GetAsync(location);
+            if (version != loadVersion) return;
+            result = weather;
+            if (!wasSample && weather.IsSample)
+                dismissSample = false;
+            updated = LocalNow;
+            lastRefreshUtc = DateTime.UtcNow;
+            if (!background) scrollToCurrent = true;
+        }
+        finally
+        {
+            if (version == loadVersion)
+            {
+                refreshing = false;
+                loading = false;
+            }
+        }
     }
 
     private async Task SelectCity(City city)
