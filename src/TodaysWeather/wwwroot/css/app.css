@@ -764,22 +764,31 @@ a {
 
 /* 5-Day Outlook */
 .outlook {
-    grid-column: span 6;
-    padding: 20px 24px;
+    grid-column: span 2;
+    min-height: 230px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.outlook .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
 }
 
 .outlook-list {
     display: flex;
     flex-direction: column;
-    margin-top: 12px;
+    margin-top: 10px;
 }
 
 .outlook-row {
     display: grid;
-    grid-template-columns: 72px minmax(110px, 1.3fr) 58px minmax(140px, 1.4fr);
+    grid-template-columns: 52px 28px 46px 1fr;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
+    gap: 8px;
+    padding: 8px 0;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -796,22 +805,18 @@ a {
 .outlook-cond {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
     min-width: 0;
 }
 
 .outlook-icon {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
 }
 
 .outlook-cond-text {
-    font-size: 13px;
-    color: var(--text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
 }
 
 .outlook-rain {
@@ -943,7 +948,8 @@ footer a {
         grid-column: span 6;
     }
 
-    .detail {
+    .detail,
+    .outlook {
         grid-column: span 3;
     }
 }
@@ -1012,7 +1018,8 @@ footer a {
 
     .hero,
     .hourly,
-    .detail {
+    .detail,
+    .outlook {
         grid-column: span 6;
     }
 
@@ -1057,19 +1064,9 @@ footer a {
         padding: 18px 16px;
     }
 
-    .outlook .section-head {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 4px;
-    }
-
     .outlook-row {
         grid-template-columns: 56px 28px 46px 1fr;
         gap: 8px;
-    }
-
-    .outlook-cond-text {
-        display: none;
     }
 
     .skeleton-grid {
