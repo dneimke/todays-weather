@@ -109,6 +109,9 @@ public static class WeatherMath
     };
     public static string WindDirection(double degrees) =>
         new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }[(int)Math.Round(((degrees % 360 + 360) % 360) / 45, MidpointRounding.AwayFromZero) % 8];
+    public static readonly TimeSpan AutoRefreshInterval = TimeSpan.FromMinutes(15);
+    public static bool IsRefreshDue(DateTime lastRefreshUtc, DateTime nowUtc) =>
+        nowUtc - lastRefreshUtc >= AutoRefreshInterval;
 }
 
 public sealed class WeatherService(HttpClient http)
