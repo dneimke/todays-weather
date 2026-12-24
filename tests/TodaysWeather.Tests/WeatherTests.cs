@@ -47,14 +47,23 @@ public class WeatherTests
     public async Task ParsesForecastAndOptionalAirQuality()
     {
         const string forecast = """
-        {"utc_offset_seconds":3600,"current":{"temperature_2m":18.5,"relative_humidity_2m":70,"apparent_temperature":17,"is_day":1,"weather_code":2,"wind_speed_10m":12,"wind_gusts_10m":18},"hourly":{"time":["2026-06-01T12:00"],"temperature_2m":[18.5],"apparent_temperature":[17],"precipitation_probability":[20],"weather_code":[2],"is_day":[1],"uv_index":[4]},"daily":{"temperature_2m_max":[21],"temperature_2m_min":[12],"sunrise":["2026-06-01T05:00"],"sunset":["2026-06-01T21:00"],"uv_index_max":[5],"precipitation_sum":[0.5],"precipitation_probability_max":[20]}}
+        {"utc_offset_seconds":3600,"current":{"temperature_2m":18.5,"relative_humidity_2m":70,"apparent_temperature":17,"is_day":1,"weather_code":2,"wind_speed_10m":12,"wind_gusts_10m":18},"hourly":{"time":["2026-06-01T12:00"],"temperature_2m":[18.5],"apparent_temperature":[17],"precipitation_probability":[20],"weather_code":[2],"is_day":[1],"uv_index":[4]},"daily":{"time":["2026-06-01","2026-06-02"],"weather_code":[2,0],"temperature_2m_max":[21,24],"temperature_2m_min":[12,14],"sunrise":["2026-06-01T05:00","2026-06-02T05:01"],"sunset":["2026-06-01T21:00","2026-06-02T21:01"],"uv_index_max":[5,6],"precipitation_sum":[0.5,0],"precipitation_probability_max":[20,5]}}
         """;
-        var service = new WeatherService(new HttpClient(new StubHandler(request => request.RequestUri!.Host.StartsWith("air-quality") ? """{"current":{"us_aqi":42,"pm2_5":8.5}}""" : forecast)));
+        string? forecastQuery = null;
+        var service = new WeatherService(new HttpClient(new StubHandler(request =>
+        {
+            if (request.RequestUri!.Host.StartsWith("air-quality"))
+                return """{"current":{"us_aqi":42,"pm2_5":8.5}}""";
+            forecastQuery = request.RequestUri.Query;
+            return forecast;
+        })));
         var result = await service.GetAsync(WeatherService.Cities[0]);
         Assert.False(result.IsSample);
+        Assert.Contains("forecast_days=5", forecastQuery);
         Assert.Equal(18.5, result.Forecast.Current.Temperature_2m);
         Assert.Equal(70, result.Forecast.Current.RelativeHumidity_2m);
         Assert.Equal(21, result.Forecast.Daily.Temperature_2mMax[0]);
+        Assert.Equal(2, result.Forecast.Daily.Time.Length);
         Assert.Equal(42, result.Air!.UsAqi);
         Assert.Equal(8.5, result.Air.Pm2_5);
     }
@@ -69,6 +78,8 @@ public class WeatherTests
             Assert.True(result.IsSample);
             Assert.True(WeatherService.IsValid(result.Forecast));
             Assert.Equal(24, result.Forecast.Hourly.Time.Length);
+            Assert.Equal(5, result.Forecast.Daily.Time.Length);
+            Assert.Equal(5, result.Forecast.Daily.Temperature_2mMax.Length);
         }
         var failed = new WeatherService(new HttpClient(new StubHandler(_ => throw new HttpRequestException())));
         Assert.True((await failed.GetAsync(WeatherService.Cities[0])).IsSample);
@@ -99,6 +110,7 @@ public class WeatherTests
         Assert.NotNull(result);
         Assert.Equal(expectedSample, result.IsSample);
         Assert.Equal(expectedCode, result.Forecast.Current.WeatherCode);
+        Assert.Equal(5, result.Forecast.Daily.Time.Length);
         Assert.True(WeatherService.IsValid(result.Forecast));
     }
 

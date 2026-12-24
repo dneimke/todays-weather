@@ -145,7 +145,7 @@
                                     <circle cx="@ChartX(FocusHour)" cy="@ChartY(FocusHour)" r="4.5" fill="#fff4d6" stroke="#b58d4c" stroke-width="2" />
                                 </svg>
                                 <div class="hour-cards">
-                                    @for (int i = 0; i < f.Hourly.Time.Length; i++)
+                                    @for (int i = 0; i < HourlyCount; i++)
                                     {
                                         var index = i;
                                         <button class="hour @(FocusHour == i ? "focused" : "")" @onclick="() => focusedHour = index" @onmouseover="() => focusedHour = index" @onfocus="() => focusedHour = index" aria-label="@f.Hourly.Time[i].ToString("h tt"), @Temp(f.Hourly.Temperature_2m[i]) degrees, @f.Hourly.PrecipitationProbability[i] percent chance of rain">
@@ -247,6 +247,50 @@
                         </div>
                         <p class="detail-foot">@(result.Air?.Pm2_5 is double pm ? $"PM2.5 · {pm:0.#} μg/m³" : "Air quality data when available")</p>
                     </section>
+
+                    @{
+                        var outlookDays = Math.Min(5, daily.Temperature_2mMax.Length);
+                        var outlookMin = daily.Temperature_2mMin.Take(outlookDays).Min();
+                        var outlookMax = daily.Temperature_2mMax.Take(outlookDays).Max();
+                        var outlookSpan = Math.Max(1d, outlookMax - outlookMin);
+                    }
+                    <section class="panel outlook" aria-label="5-day outlook">
+                        <div class="section-head">
+                            <h2>5-day outlook</h2>
+                            <span class="head-meta">Daily highs, lows &amp; rain chance</span>
+                        </div>
+                        <div class="outlook-list">
+                            @for (var d = 0; d < outlookDays; d++)
+                            {
+                                var dayDate = d < daily.Time.Length ? daily.Time[d] : LocalNow.Date.AddDays(d);
+                                var dayCode = d < daily.WeatherCode.Length ? daily.WeatherCode[d] : current.WeatherCode;
+                                var low = daily.Temperature_2mMin[d];
+                                var high = daily.Temperature_2mMax[d];
+                                var leftVal = Math.Min(92d, Math.Max(0d, (low - outlookMin) / outlookSpan * 100));
+                                var widthVal = Math.Min(100d - leftVal, Math.Max(8d, (high - low) / outlookSpan * 100));
+                                var barLeft = leftVal.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                                var barWidth = widthVal.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                                <div class="outlook-row">
+                                    <span class="outlook-day">@(d == 0 ? "Today" : dayDate.ToString("ddd"))</span>
+                                    <span class="outlook-cond">
+                                        <WeatherIcon Code="dayCode" Day="true" Class="outlook-icon" />
+                                        <span class="outlook-cond-text">@WeatherMath.Condition(dayCode)</span>
+                                    </span>
+                                    <small class="precip-prob outlook-rain">
+                                        <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5C6 1.5 2.5 5.6 2.5 7.8a3.5 3.5 0 0 0 7 0C9.5 5.6 6 1.5 6 1.5Z"/></svg>
+                                        @daily.PrecipitationProbabilityMax[d].ToString("0")%
+                                    </small>
+                                    <div class="outlook-range" aria-label="Low @Temp(low) degrees, high @Temp(high) degrees">
+                                        <span class="outlook-low">@Temp(low)°</span>
+                                        <div class="outlook-bar-track" aria-hidden="true">
+                                            <span class="outlook-bar-fill" style="left: @barLeft%; width: @barWidth%"></span>
+                                        </div>
+                                        <strong class="outlook-high">@Temp(high)°</strong>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </section>
                 </div>
             }
         </main>
@@ -273,8 +317,9 @@
 
     private DateTime LocalNow => DateTime.UtcNow.AddSeconds(result?.Forecast.UtcOffsetSeconds ?? 0);
     private string Theme => result is null ? "clear" : WeatherMath.Theme(result.Forecast.Current.WeatherCode, result.Forecast.Current.IsDay == 1);
-    private int CurrentHour => result is null ? 0 : Math.Clamp(Array.FindIndex(result.Forecast.Hourly.Time, t => t.Hour == LocalNow.Hour), 0, result.Forecast.Hourly.Time.Length - 1);
-    private int FocusHour => focusedHour < 0 ? CurrentHour : Math.Clamp(focusedHour, 0, result!.Forecast.Hourly.Time.Length - 1);
+    private int HourlyCount => result is null ? 0 : Math.Min(24, result.Forecast.Hourly.Time.Length);
+    private int CurrentHour => result is null || HourlyCount == 0 ? 0 : Math.Clamp(Array.FindIndex(result.Forecast.Hourly.Time, 0, HourlyCount, t => t.Hour == LocalNow.Hour), 0, HourlyCount - 1);
+    private int FocusHour => focusedHour < 0 ? CurrentHour : Math.Clamp(focusedHour, 0, Math.Max(0, HourlyCount - 1));
     private string SpeedUnit => fahrenheit ? "mph" : "km/h";
     private double Uv => result!.Forecast.Hourly.UvIndex[CurrentHour];
     private string UvLabel => Uv < 3 ? "Low" : Uv < 6 ? "Moderate" : Uv < 8 ? "High" : Uv < 11 ? "Very high" : "Extreme";
@@ -304,10 +349,10 @@
 
     private string Temp(double value) => WeatherMath.Temperature(value, fahrenheit).ToString("0");
     private string Speed(double value) => WeatherMath.Speed(value, fahrenheit).ToString("0");
-    private string ChartX(int i) => (20 + i * 920.0 / Math.Max(1, result!.Forecast.Hourly.Time.Length - 1)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private string ChartX(int i) => (20 + i * 920.0 / Math.Max(1, HourlyCount - 1)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     private string ChartY(int i)
     {
-        var values = result!.Forecast.Hourly.Temperature_2m;
+        var values = result!.Forecast.Hourly.Temperature_2m.Take(HourlyCount).ToArray();
         var range = Math.Max(1, values.Max() - values.Min());
         return (85 - (values[i] - values.Min()) / range * 60).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     }
@@ -315,7 +360,7 @@
     {
         get
         {
-            var n = result!.Forecast.Hourly.Time.Length;
+            var n = HourlyCount;
             var path = $"M {ChartX(0)} {ChartY(0)}";
             for (var i = 1; i < n; i++)
             {
@@ -326,7 +371,7 @@
             return path;
         }
     }
-    private string ChartArea => $"{ChartLine} L {ChartX(result!.Forecast.Hourly.Time.Length - 1)} 110 L {ChartX(0)} 110 Z";
+    private string ChartArea => $"{ChartLine} L {ChartX(Math.Max(0, HourlyCount - 1))} 110 L {ChartX(0)} 110 Z";
 
     protected override async Task OnInitializedAsync()
     {
